@@ -1,0 +1,39 @@
+# Standard: x86 without a GPU, ARM64 (Raspberry Pi 4/5), AMD GPU.
+# Paste into CasaOS: App Store -> Custom Install -> Import (docker compose).
+# Change KEYSTONE_CONTROLLER_HOST to the IP address of your UniFi console.
+name: keystone
+services:
+  keystone:
+    image: ghcr.io/seearms/keystone-aio:latest
+    container_name: keystone
+    restart: unless-stopped
+    stop_grace_period: 60s
+    # Protect needs host ports 443, 5432, 8080 and UDP 10001. They cannot change.
+    # If a port is in use, see "Port conflict" in the README.
+    network_mode: host
+    environment:
+      KEYSTONE_CONTROLLER_HOST: "192.168.1.1"   # CHANGE THIS
+      KEYSTONE_FACES_ENABLED: "true"            # face recognition
+      KEYSTONE_LPR_ENABLED: "true"              # license plates
+      KEYSTONE_AIPORT_ENABLED: "true"           # third-party cameras
+      KEYSTONE_VISION_PROVIDER: "disabled"      # event descriptions
+      KEYSTONE_EMBEDDINGS_QUANTIZATION: "fp32"  # use "int8" if the host has 4 GB RAM or less
+      KEYSTONE_ACCEL_FFMPEG_HWACCEL: "auto"
+      KEYSTONE_WEB_BIND_HOST: "0.0.0.0"         # dashboard has no login; "127.0.0.1" closes it to the LAN
+    volumes:
+      - /DATA/AppData/keystone:/data
+    # AMD GPU only: remove the "#" from the next 2 lines (video decode).
+    # devices:
+    #   - /dev/dri:/dev/dri
+x-casaos:
+  architectures: [amd64, arm64]
+  main: keystone
+  category: Utilities
+  title:
+    en_us: Keystone
+  description:
+    en_us: Virtual AI Key and AI Port for UniFi Protect.
+  icon: https://raw.githubusercontent.com/seeARMS/keystone/main/docs/images/icon.png
+  scheme: http
+  port_map: "8088"
+  index: /
